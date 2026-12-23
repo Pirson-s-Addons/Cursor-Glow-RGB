@@ -33,6 +33,7 @@
 - Optionally **hide the aura while the left or right mouse button is held** (right click is on by default).
 - **Default Values** button to reset everything.
 - Translated into 20 languages. Settings are saved per account (`RGBCursorDB`).
+- Optional trail behind the cursor, in the color of the style (off by default).
 
 ## Usage
 

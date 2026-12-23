@@ -34,6 +34,7 @@ local defaults = {
     glowEnabled = true,
     hideOnLeftClick = false,
     hideOnRightClick = true,
+    trail = false,
 }
 addon.defaults = defaults
 
@@ -224,28 +225,79 @@ function addon:CreateUI()
 
     frame:Show()
 
-    frame:SetScript("OnUpdate", function()
+    -- La posicion va en cada fotograma; el color y la forma, 30 veces por segundo
+    local sinceStyle, hidden, lastX, lastY = 0, false, nil, nil
+    frame:SetScript("OnUpdate", function(_, elapsed)
         -- Con la interfaz de mando no hay raton: el brillo se quedaria clavado donde estuvo
-        local shouldHide = GamepadUI() or (addon.db.hideOnLeftClick and IsMouseButtonDown("LeftButton")) or (addon.db.hideOnRightClick and IsMouseButtonDown("RightButton"))
-        if shouldHide then
-            texture:Hide()
-        else
-            texture:Show()
+        local shouldHide = GamepadUI() or (addon.db.hideOnLeftClick and IsMouseButtonDown("LeftButton")) or (addon.db.hideOnRightClick and IsMouseButtonDown("RightButton")) or false
+        if shouldHide ~= hidden then
+            hidden = shouldHide
+            if hidden then texture:Hide() else texture:Show() end
+        end
+        if not hidden then
             local x, y = GetCursorPosition()
             local scale = UIParent:GetEffectiveScale()
-
-            frame:ClearAllPoints()
-            frame:SetPoint(
-                "CENTER",
-                UIParent,
-                "BOTTOMLEFT",
-                (x / scale) + db.offsetX,
-                (y / scale) + db.offsetY
-            )
+            x, y = x / scale + db.offsetX, y / scale + db.offsetY
+            if x ~= lastX or y ~= lastY then
+                lastX, lastY = x, y
+                frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+                if db.trail and db.glowEnabled then addon.DropTrail(x, y) end
+            end
         end
+        addon.FadeTrail()
 
-        addon:Update()
+        sinceStyle = sinceStyle + elapsed
+        if sinceStyle >= 1 / 30 then
+            sinceStyle = 0
+            addon:Update()
+        end
     end)
+end
+
+--------------------------------------------------
+-- ESTELA
+-- Halos que se quedan por donde pasa el raton, encogen y se apagan, con el color
+-- del estilo. Se reutilizan siempre los mismos.
+--------------------------------------------------
+local TRAIL_LENGTH, TRAIL_TIME, TRAIL_GAP = 16, 0.35, 5
+local trail, trailNext, trailAlive = {}, 1, 0
+local trailX, trailY = 0, 0
+local colorR, colorG, colorB, colorA = 1, 1, 1, 1
+
+function addon.DropTrail(x, y)
+    if (x - trailX) ^ 2 + (y - trailY) ^ 2 < TRAIL_GAP ^ 2 then return end
+    trailX, trailY = x, y
+    local dot = trail[trailNext]
+    if not dot then
+        dot = frame:CreateTexture(nil, "BACKGROUND")
+        dot:SetTexture(HALO)
+        dot:SetBlendMode("ADD")
+        trail[trailNext] = dot
+    end
+    trailNext = trailNext % TRAIL_LENGTH + 1
+    if not dot.born then trailAlive = trailAlive + 1 end
+    dot.born = GetTime()
+    dot:SetVertexColor(colorR, colorG, colorB)
+    dot:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+    dot:Show()
+end
+
+function addon.FadeTrail()
+    if trailAlive == 0 then return end
+    local now = GetTime()
+    for _, dot in pairs(trail) do
+        if dot.born then
+            local left = 1 - (now - dot.born) / TRAIL_TIME
+            if left <= 0 then
+                dot.born = nil
+                trailAlive = trailAlive - 1
+                dot:Hide()
+            else
+                addon.SetSize(dot, db.size * left, db.size * left)
+                dot:SetAlpha(left * colorA)
+            end
+        end
+    end
 end
 
 --------------------------------------------------
@@ -275,55 +327,21 @@ function addon:Update()
     end
 
     local mode = styleData.mode or "static"
-
-    --------------------------------------------------
-    -- STATIC COLOR
-    --------------------------------------------------
+    local r, g, b, a = 1, 1, 1, db.color.a
     if mode == "static" then
         local c = styleData.color
-
-        texture:SetVertexColor(
-            c.r,
-            c.g,
-            c.b,
-            db.color.a
-        )
-
-        --------------------------------------------------
-        -- RGB MODE
-        --------------------------------------------------
+        r, g, b = c.r, c.g, c.b
     elseif mode == "rgb" then
         local t = GetTime() * 2.5
-
-        local r = math.sin(t) * 0.5 + 0.5
-        local g = math.sin(t + 2) * 0.5 + 0.5
-        local b = math.sin(t + 4) * 0.5 + 0.5
-
-        texture:SetVertexColor(
-            r,
-            g,
-            b,
-            db.color.a
-        )
-
-        --------------------------------------------------
-        -- CUSTOM COLOR
-        --------------------------------------------------
+        r = math.sin(t) * 0.5 + 0.5
+        g = math.sin(t + 2) * 0.5 + 0.5
+        b = math.sin(t + 4) * 0.5 + 0.5
     elseif mode == "custom" then
-        local c = db.customColor or {
-            r = 1,
-            g = 1,
-            b = 1,
-            a = 0.8
-        }
-
-        texture:SetVertexColor(
-            c.r,
-            c.g,
-            c.b,
-            c.a
-        )
+        local c = db.customColor or defaults.customColor
+        r, g, b, a = c.r, c.g, c.b, c.a
     end
+    texture:SetVertexColor(r, g, b, a)
+    colorR, colorG, colorB, colorA = r, g, b, a
 end
 
 --------------------------------------------------

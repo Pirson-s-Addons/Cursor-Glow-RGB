@@ -33,6 +33,7 @@
 - Opción de **ocultar el aura mientras mantienes pulsado el botón izquierdo o derecho** (el derecho viene activado por defecto).
 - Botón **Valores por defecto** para restablecerlo todo.
 - Traducido a 20 idiomas. Los ajustes se guardan por cuenta (`RGBCursorDB`).
+- Estela opcional tras el cursor, con el color del estilo (apagada por defecto).
 
 ## Uso
 

@@ -146,6 +146,18 @@ local function CreateOptions()
     end)
     AddTooltip(hideRightCheck, L["TT_HIDE_RIGHT"])
 
+    currentY = currentY - 30
+
+    -- Trail Checkbutton
+    local trailCheck = CreateFrame("CheckButton", "RGBC_TrailCB", scrollChild, "InterfaceOptionsCheckButtonTemplate")
+    trailCheck:SetPoint("TOPLEFT", marginX, currentY)
+    _G[trailCheck:GetName() .. "Text"]:SetText(L["TRAIL"])
+    trailCheck:SetChecked(addon.db.trail)
+    trailCheck:SetScript("OnClick", function(self)
+        addon.db.trail = self:GetChecked() and true or false
+    end)
+    AddTooltip(trailCheck, L["TT_TRAIL"])
+
     currentY = currentY - 40
 
     -- Size Slider
@@ -332,6 +344,7 @@ local function CreateOptions()
         RGBC_EnableCB:SetChecked(addon.db.glowEnabled)
         RGBC_HideLeftCB:SetChecked(addon.db.hideOnLeftClick)
         RGBC_HideRightCB:SetChecked(addon.db.hideOnRightClick)
+        RGBC_TrailCB:SetChecked(addon.db.trail)
         RGBCursorSizeSlider:SetValue(addon.db.size)
         RGBCursorOffsetXSlider:SetValue(addon.db.offsetX)
         RGBCursorOffsetYSlider:SetValue(addon.db.offsetY)

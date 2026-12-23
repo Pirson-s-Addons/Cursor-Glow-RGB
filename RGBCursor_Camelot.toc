@@ -1,6 +1,6 @@
-## Interface: 16001
+## Interface: 16001, 16002
 ## Author: Pirson
-## Version: 1.08
+## Version: 1.09
 ## IconTexture: Interface\AddOns\RGBCursor\img\logo-rgbcursor
 ## Title: |cffd597ffRGBCursor|r
 
